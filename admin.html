@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel</title>
+  <link id="dynamic-favicon" rel="icon" href="data:," />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --accent: #0f766e; }
+    .bg-accent { background-color: var(--accent); }
+    .text-accent { color: var(--accent); }
+    .tab-active {
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white max-w-sm"></div>
+
+  <!-- LOGIN VIEW -->
+  <main id="login-view" class="min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-sm p-7">
+      <div class="text-center mb-6">
+        <div class="mx-auto h-12 w-12 rounded-xl bg-accent text-white font-bold text-xl flex items-center justify-center mb-3">A</div>
+        <h1 class="text-xl font-bold text-slate-900">Login Admin</h1>
+        <p class="text-xs text-slate-500 mt-1">Masuk untuk mengelola konten & pengaturan website</p>
+      </div>
+
+      <div id="login-error" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"></div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+          <input id="login-username" type="text" required autocomplete="username"
+                 class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password"
+                 class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+        </div>
+        <button id="login-btn" type="submit"
+                class="w-full bg-accent text-white rounded-lg py-2.5 text-sm font-semibold hover:opacity-95 transition">
+          Masuk
+        </button>
+      </form>
+
+      <div class="text-center mt-5">
+        <a id="back-public-login" href="index.html" class="text-xs text-slate-500 hover:text-slate-700 hover:underline">← Kembali ke halaman publik</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col">
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900">Dashboard Admin</h1>
+          <p id="admin-user-label" class="text-xs text-slate-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="open-public-btn" href="index.html" target="_blank" rel="noopener noreferrer"
+             class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white hover:bg-slate-50">
+            Lihat Website ↗
+          </a>
+          <button id="logout-btn" type="button"
+                  class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800">
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-6 text-sm overflow-x-auto">
+        <button type="button" data-tab="items" class="tab-btn tab-active py-3 whitespace-nowrap">Kelola Konten</button>
+        <button type="button" data-tab="settings" class="tab-btn py-3 text-slate-500 whitespace-nowrap">Pengaturan Website</button>
+        <button type="button" data-tab="account" class="tab-btn py-3 text-slate-500 whitespace-nowrap">Keamanan Akun</button>
+      </nav>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+      <!-- TAB: ITEMS -->
+      <section id="tab-items" class="space-y-4">
+        <div class="grid grid-cols-3 gap-3 sm:gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">Total Item</p>
+            <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">Aktif</p>
+            <p id="stat-active" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">Nonaktif</p>
+            <p id="stat-inactive" class="text-2xl font-bold text-slate-400 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <input id="admin-search" type="search" placeholder="Cari item..."
+                   class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+            <button id="add-item-btn" type="button"
+                    class="bg-accent text-white px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-95 transition shrink-0">
+              + Tambah Item
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-3">Urut</th>
+                  <th class="px-4 py-3">Judul & Deskripsi</th>
+                  <th class="px-4 py-3">Kategori</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="admin-empty" class="hidden p-8 text-center text-sm text-slate-500">Belum ada data.</div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="hidden">
+        <form id="settings-form" class="bg-white rounded-xl border border-slate-200 p-6 max-w-2xl space-y-5">
+          <h2 class="text-base font-bold text-slate-900">Identitas & Tampilan Website</h2>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Judul Website</label>
+            <input id="set-title" type="text" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
+            <input id="set-tagline" type="text" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">URL Logo (https://...)</label>
+              <input id="set-logo" type="url" placeholder="https://..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+              <img id="preview-logo" alt="Preview logo" class="hidden mt-2 h-12 w-12 rounded-lg border border-slate-200 object-contain p-1 bg-slate-50" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">URL Favicon (https://...)</label>
+              <input id="set-favicon" type="url" placeholder="https://..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+              <img id="preview-favicon" alt="Preview favicon" class="hidden mt-2 h-8 w-8 rounded border border-slate-200 object-contain p-0.5 bg-slate-50" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Warna Aksen</label>
+            <div class="flex items-center gap-3">
+              <input id="set-color-picker" type="color" value="#0f766e" class="h-10 w-14 rounded border border-slate-300 cursor-pointer" />
+              <input id="set-color-hex" type="text" maxlength="7" placeholder="#0f766e"
+                     class="w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Teks Footer</label>
+            <input id="set-footer" type="text" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+
+          <button id="save-settings-btn" type="submit"
+                  class="bg-accent text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:opacity-95 transition">
+            Simpan Pengaturan
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB: ACCOUNT -->
+      <section id="tab-account" class="hidden">
+        <form id="password-form" class="bg-white rounded-xl border border-slate-200 p-6 max-w-md space-y-4">
+          <h2 class="text-base font-bold text-slate-900">Ganti Password Admin</h2>
+          <p class="text-xs text-slate-500">Ganti password default (<code>admin123</code>) dengan kombinasi minimal 8 karakter.</p>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password Lama</label>
+            <input id="pw-old" type="password" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+            <input id="pw-new" type="password" required minlength="8" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Konfirmasi Password Baru</label>
+            <input id="pw-confirm" type="password" required minlength="8" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+
+          <button id="save-pw-btn" type="submit"
+                  class="bg-slate-900 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800 transition">
+            Perbarui Password
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT ITEM -->
+  <div id="item-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-slate-900">Tambah Item</h3>
+        <button id="modal-close" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <form id="item-form" class="p-6 space-y-4">
+        <input id="item-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Judul</label>
+          <input id="item-judul" type="text" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+            <input id="item-kategori" type="text" value="Umum" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Urutan</label>
+              <input id="item-urutan" type="number" min="1" value="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+              <select id="item-status" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Deskripsi</label>
+          <textarea id="item-deskripsi" rows="3" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Link Tujuan (opsional, https://...)</label>
+          <input id="item-link" type="url" placeholder="https://..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="modal-cancel" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-50">Batal</button>
+          <button id="item-save-btn" type="submit" class="px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold hover:opacity-95">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM DELETE -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-xl border border-slate-200 p-6">
+      <h3 class="font-bold text-slate-900">Hapus item ini?</h3>
+      <p id="delete-label" class="text-sm text-slate-600 mt-1"></p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button id="delete-cancel" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium">Batal</button>
+        <button id="delete-confirm" type="button" class="px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      API_URL: 'https://script.google.com/macros/s/AKfycbwzidP8NCG0cz1oY_MZw6GCFuGAJet0yompUhLIb8-wfVAQjsPAmY2H15gl2vdIO1nO5g/exec',
+      INDEX_URL: 'index.html',
+      TOKEN_KEY: 'portal_admin_token'
+    };
+
+    let currentItems = [];
+    let pendingDeleteId = null;
+
+    const el = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url) {
+      const s = String(url || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    let toastTimer;
+    function toast(msg, isError = false) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white max-w-sm ${isError ? 'bg-red-600' : 'bg-emerald-600'}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function getToken() { return sessionStorage.getItem(CONFIG.TOKEN_KEY) || ''; }
+    function setToken(tok) { sessionStorage.setItem(CONFIG.TOKEN_KEY, tok); }
+    function clearToken() { sessionStorage.removeItem(CONFIG.TOKEN_KEY); }
+
+    async function apiGet(params) {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${CONFIG.API_URL}?${qs}`, { redirect: 'follow' });
+      return res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(CONFIG.API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      });
+      return res.json();
+    }
+
+    function showLogin(errMsg = '') {
+      el('dashboard-view').classList.add('hidden');
+      el('login-view').classList.remove('hidden');
+      const err = el('login-error');
+      if (errMsg) {
+        err.textContent = errMsg;
+        err.classList.remove('hidden');
+      } else {
+        err.classList.add('hidden');
+      }
+    }
+
+    function showDashboard(data) {
+      el('login-view').classList.add('hidden');
+      el('dashboard-view').classList.remove('hidden');
+      el('admin-user-label').textContent = `Masuk sebagai ${data.user.name} (@${data.user.username})`;
+      currentItems = Array.isArray(data.items) ? data.items : [];
+      fillSettings(data.settings || {});
+      renderTable();
+    }
+
+    function fillSettings(s) {
+      const accent = /^#[0-9a-fA-F]{6}$/.test(s.accent_color || '') ? s.accent_color : '#0f766e';
+      document.documentElement.style.setProperty('--accent', accent);
+      if (safeUrl(s.favicon_url)) el('dynamic-favicon').setAttribute('href', safeUrl(s.favicon_url));
+      el('set-title').value = s.site_title || '';
+      el('set-tagline').value = s.tagline || '';
+      el('set-logo').value = s.logo_url || '';
+      el('set-favicon').value = s.favicon_url || '';
+      el('set-footer').value = s.footer_text || '';
+      el('set-color-picker').value = accent;
+      el('set-color-hex').value = accent;
+      updateImgPreview('set-logo', 'preview-logo');
+      updateImgPreview('set-favicon', 'preview-favicon');
+    }
+
+    function updateImgPreview(inputId, imgId) {
+      const url = safeUrl(el(inputId).value);
+      const img = el(imgId);
+      if (url) {
+        img.src = url;
+        img.classList.remove('hidden');
+        img.onerror = () => img.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+      }
+    }
+
+    function renderTable() {
+      const total = currentItems.length;
+      const active = currentItems.filter((i) => i.status === 'Aktif').length;
+      el('stat-total').textContent = total;
+      el('stat-active').textContent = active;
+      el('stat-inactive').textContent = total - active;
+
+      const q = el('admin-search').value.trim().toLowerCase();
+      const rows = currentItems.filter((it) =>
+        !q ||
+        it.judul.toLowerCase().includes(q) ||
+        it.kategori.toLowerCase().includes(q) ||
+        it.deskripsi.toLowerCase().includes(q)
+      );
+
+      const tbody = el('items-tbody');
+      const empty = el('admin-empty');
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = rows.map((it) => {
+        const badge = it.status === 'Aktif'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-slate-100 text-slate-500 border-slate-200';
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3 text-slate-500 font-mono text-xs">${escapeHtml(it.urutan)}</td>
+            <td class="px-4 py-3 max-w-md">
+              <div class="font-semibold text-slate-900">${escapeHtml(it.judul)}</div>
+              <div class="text-xs text-slate-500 line-clamp-2 mt-0.5">${escapeHtml(it.deskripsi)}</div>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(it.kategori)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium border ${badge}">${escapeHtml(it.status)}</span>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-action="edit" data-id="${escapeHtml(it.id)}"
+                      class="px-2.5 py-1 text-xs rounded-md border border-slate-300 hover:bg-slate-100">Edit</button>
+              <button type="button" data-action="delete" data-id="${escapeHtml(it.id)}"
+                      class="px-2.5 py-1 text-xs rounded-md border border-red-200 text-red-600 hover:bg-red-50">Hapus</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openItemModal(item = null) {
+      el('modal-title').textContent = item ? 'Edit Item' : 'Tambah Item';
+      el('item-id').value = item ? item.id : '';
+      el('item-judul').value = item ? item.judul : '';
+      el('item-kategori').value = item ? item.kategori : 'Umum';
+      el('item-urutan').value = item ? item.urutan : (currentItems.length + 1);
+      el('item-status').value = item ? item.status : 'Aktif';
+      el('item-deskripsi').value = item ? item.deskripsi : '';
+      el('item-link').value = item ? item.link : '';
+      el('item-modal').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      el('item-modal').classList.add('hidden');
+    }
+
+    // Events: Login
+    el('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!CONFIG.API_URL.startsWith('https://script.google.com/')) {
+        return showLogin('Isi CONFIG.API_URL terlebih dahulu di file admin.html.');
+      }
+      const btn = el('login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      try {
+        const res = await apiPost({
+          action: 'login',
+          username: el('login-username').value.trim(),
+          password: el('login-password').value
+        });
+        if (!res.ok) throw new Error(res.error || 'Login gagal.');
+        setToken(res.token);
+        const adminData = await apiGet({ action: 'admin_data', token: res.token });
+        if (!adminData.ok) throw new Error(adminData.error || 'Gagal memuat dashboard.');
+        el('login-password').value = '';
+        showDashboard(adminData);
+      } catch (err) {
+        showLogin(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    });
+
+    // Events: Logout
+    el('logout-btn').addEventListener('click', async () => {
+      const tok = getToken();
+      clearToken();
+      if (tok) apiPost({ action: 'logout', token: tok }).catch(() => {});
+      showLogin();
+    });
+
+    // Events: Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.remove('tab-active');
+          b.classList.add('text-slate-500');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('text-slate-500');
+        ['items', 'settings', 'account'].forEach((t) => {
+          el(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+      });
+    });
+
+    // Events: Items CRUD
+    el('admin-search').addEventListener('input', renderTable);
+    el('add-item-btn').addEventListener('click', () => openItemModal(null));
+    el('modal-close').addEventListener('click', closeItemModal);
+    el('modal-cancel').addEventListener('click', closeItemModal);
+
+    el('items-tbody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const item = currentItems.find((i) => i.id === btn.dataset.id);
+      if (!item) return;
+
+      if (btn.dataset.action === 'edit') {
+        openItemModal(item);
+      } else if (btn.dataset.action === 'delete') {
+        pendingDeleteId = item.id;
+        el('delete-label').textContent = `"${item.judul}" akan dihapus permanen dari Google Sheets.`;
+        el('delete-modal').classList.remove('hidden');
+      }
+    });
+
+    el('item-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = el('item-id').value.trim();
+      const btn = el('item-save-btn');
+      btn.disabled = true;
+
+      try {
+        const res = await apiPost({
+          action: id ? 'update_item' : 'create_item',
+          token: getToken(),
+          item: {
+            id,
+            judul: el('item-judul').value.trim(),
+            kategori: el('item-kategori').value.trim() || 'Umum',
+            urutan: Number(el('item-urutan').value) || 1,
+            status: el('item-status').value,
+            deskripsi: el('item-deskripsi').value.trim(),
+            link: el('item-link').value.trim()
+          }
+        });
+        if (!res.ok) throw new Error(res.error || 'Gagal menyimpan.');
+        currentItems = res.items || [];
+        renderTable();
+        closeItemModal();
+        toast(id ? 'Item diperbarui.' : 'Item ditambahkan.');
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el('delete-cancel').addEventListener('click', () => {
+      pendingDeleteId = null;
+      el('delete-modal').classList.add('hidden');
+    });
+
+    el('delete-confirm').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      const btn = el('delete-confirm');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({ action: 'delete_item', token: getToken(), id: pendingDeleteId });
+        if (!res.ok) throw new Error(res.error || 'Gagal menghapus.');
+        currentItems = res.items || [];
+        renderTable();
+        el('delete-modal').classList.add('hidden');
+        toast('Item dihapus.');
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        pendingDeleteId = null;
+      }
+    });
+
+    // Events: Settings
+    el('set-logo').addEventListener('input', () => updateImgPreview('set-logo', 'preview-logo'));
+    el('set-favicon').addEventListener('input', () => updateImgPreview('set-favicon', 'preview-favicon'));
+    el('set-color-picker').addEventListener('input', (e) => el('set-color-hex').value = e.target.value);
+    el('set-color-hex').addEventListener('input', (e) => {
+      if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) el('set-color-picker').value = e.target.value;
+    });
+
+    el('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = el('save-settings-btn');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({
+          action: 'save_settings',
+          token: getToken(),
+          settings: {
+            site_title: el('set-title').value.trim(),
+            tagline: el('set-tagline').value.trim(),
+            logo_url: el('set-logo').value.trim(),
+            favicon_url: el('set-favicon').value.trim(),
+            accent_color: el('set-color-hex').value.trim(),
+            footer_text: el('set-footer').value.trim()
+          }
+        });
+        if (!res.ok) throw new Error(res.error || 'Gagal menyimpan pengaturan.');
+        fillSettings(res.settings || {});
+        toast('Pengaturan website tersimpan.');
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Events: Change Password
+    el('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const np = el('pw-new').value;
+      if (np !== el('pw-confirm').value) {
+        return toast('Konfirmasi password baru tidak sama.', true);
+      }
+      const btn = el('save-pw-btn');
+      btn.disabled = true;
+      try {
+        const res = await apiPost({
+          action: 'change_password',
+          token: getToken(),
+          oldPassword: el('pw-old').value,
+          newPassword: np
+        });
+        if (!res.ok) throw new Error(res.error || 'Gagal mengganti password.');
+        el('password-form').reset();
+        toast('Password berhasil diperbarui.');
+      } catch (err) {
+        toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Init
+    (async function init() {
+      el('back-public-login').href = CONFIG.INDEX_URL;
+      el('open-public-btn').href = CONFIG.INDEX_URL;
+
+      const tok = getToken();
+      if (!tok || !CONFIG.API_URL.startsWith('https://script.google.com/')) {
+        return showLogin();
+      }
+      try {
+        const data = await apiGet({ action: 'admin_data', token: tok });
+        if (!data.ok) {
+          clearToken();
+          return showLogin();
+        }
+        showDashboard(data);
+      } catch (err) {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

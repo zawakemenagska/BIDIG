@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Layanan</title>
+  <link id="dynamic-favicon" rel="icon" href="data:," />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --accent: #0f766e;
+    }
+    .bg-accent { background-color: var(--accent); }
+    .text-accent { color: var(--accent); }
+    .border-accent { border-color: var(--accent); }
+    .pill-active {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="site-logo" alt="Logo" class="h-10 w-10 rounded-lg object-contain hidden shrink-0 bg-slate-50 border border-slate-200 p-0.5" />
+        <div id="site-logo-fallback" class="h-10 w-10 rounded-lg bg-accent text-white font-bold flex items-center justify-center shrink-0 text-lg">
+          P
+        </div>
+        <div class="min-w-0">
+          <h1 id="site-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Portal Layanan</h1>
+          <p id="site-tagline" class="text-xs sm:text-sm text-slate-500 truncate">Memuat konfigurasi...</p>
+        </div>
+      </div>
+
+      <a id="admin-link" href="admin.html" target="_blank" rel="noopener noreferrer"
+         class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+        <span>Admin</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+    <!-- Banner error / setup -->
+    <div id="notice-box" class="hidden mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"></div>
+
+    <!-- Filter & Search -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+      <div id="category-pills" class="flex flex-wrap gap-2"></div>
+      <div class="relative w-full sm:w-72 shrink-0">
+        <input id="search-input" type="search" placeholder="Cari layanan atau informasi..."
+               class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+      </div>
+    </section>
+
+    <!-- Loading skeleton -->
+    <div id="loading-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="h-40 rounded-xl bg-slate-200/70 animate-pulse"></div>
+      <div class="h-40 rounded-xl bg-slate-200/70 animate-pulse"></div>
+      <div class="h-40 rounded-xl bg-slate-200/70 animate-pulse"></div>
+    </div>
+
+    <!-- Items grid -->
+    <div id="items-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+    <!-- Empty state -->
+    <div id="empty-state" class="hidden text-center py-16 text-slate-500">
+      <p class="text-base font-medium text-slate-700">Tidak ada item yang cocok.</p>
+      <p class="text-sm mt-1">Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 text-center text-xs sm:text-sm text-slate-500">
+      <span id="site-footer">© 2026 Portal Layanan</span>
+    </div>
+  </footer>
+
+  <script>
+    const CONFIG = {
+      API_URL: 'https://script.google.com/macros/s/AKfycbwzidP8NCG0cz1oY_MZw6GCFuGAJet0yompUhLIb8-wfVAQjsPAmY2H15gl2vdIO1nO5g/exec',
+      ADMIN_URL: 'admin.html'
+    };
+
+    let allItems = [];
+    let activeCategory = 'Semua';
+
+    const el = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeUrl(url) {
+      const s = String(url || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function showNotice(htmlText) {
+      const box = el('notice-box');
+      box.innerHTML = htmlText;
+      box.classList.remove('hidden');
+    }
+
+    function applySettings(settings) {
+      const title = settings.site_title || 'Portal Layanan';
+      const tagline = settings.tagline || '';
+      const footer = settings.footer_text || '';
+      const accent = /^#[0-9a-fA-F]{6}$/.test(settings.accent_color || '')
+        ? settings.accent_color
+        : '#0f766e';
+
+      document.title = title;
+      document.documentElement.style.setProperty('--accent', accent);
+      el('site-title').textContent = title;
+      el('site-tagline').textContent = tagline;
+      el('site-footer').textContent = footer;
+
+      const fallback = el('site-logo-fallback');
+      fallback.textContent = title.trim().charAt(0).toUpperCase() || 'P';
+
+      const logoUrl = safeUrl(settings.logo_url);
+      const logoImg = el('site-logo');
+      if (logoUrl) {
+        logoImg.onload = () => {
+          logoImg.classList.remove('hidden');
+          fallback.classList.add('hidden');
+        };
+        logoImg.onerror = () => {
+          logoImg.classList.add('hidden');
+          fallback.classList.remove('hidden');
+        };
+        logoImg.src = logoUrl;
+      } else {
+        logoImg.classList.add('hidden');
+        fallback.classList.remove('hidden');
+      }
+
+      const faviconUrl = safeUrl(settings.favicon_url);
+      if (faviconUrl) {
+        el('dynamic-favicon').setAttribute('href', faviconUrl);
+      }
+    }
+
+    function renderCategories() {
+      const cats = ['Semua', ...new Set(allItems.map((it) => it.kategori || 'Umum'))];
+      const container = el('category-pills');
+      container.innerHTML = cats.map((cat) => {
+        const cls = cat === activeCategory
+          ? 'pill-active'
+          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100';
+        return `<button type="button" data-cat="${escapeHtml(cat)}"
+                  class="px-3 py-1.5 text-xs sm:text-sm rounded-full border font-medium transition ${cls}">
+                  ${escapeHtml(cat)}
+                </button>`;
+      }).join('');
+    }
+
+    function renderItems() {
+      const q = el('search-input').value.trim().toLowerCase();
+      const filtered = allItems.filter((it) => {
+        const matchCat = activeCategory === 'Semua' || (it.kategori || 'Umum') === activeCategory;
+        const matchQuery = !q ||
+          (it.judul || '').toLowerCase().includes(q) ||
+          (it.deskripsi || '').toLowerCase().includes(q) ||
+          (it.kategori || '').toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      const grid = el('items-grid');
+      const empty = el('empty-state');
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.classList.remove('hidden');
+      grid.innerHTML = filtered.map((it) => {
+        const url = safeUrl(it.link);
+        const btnHtml = url
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-accent hover:underline mt-4">
+               <span>Buka Layanan</span><span aria-hidden="true">→</span>
+             </a>`
+          : '';
+        return `
+          <article class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between shadow-sm hover:shadow-md transition">
+            <div>
+              <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-3">
+                ${escapeHtml(it.kategori || 'Umum')}
+              </span>
+              <h2 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(it.judul)}</h2>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">${escapeHtml(it.deskripsi)}</p>
+            </div>
+            ${btnHtml}
+          </article>`;
+      }).join('');
+    }
+
+    async function loadPortal() {
+      el('admin-link').href = CONFIG.ADMIN_URL;
+
+      if (!CONFIG.API_URL || !CONFIG.API_URL.startsWith('https://script.google.com/')) {
+        el('loading-grid').classList.add('hidden');
+        showNotice('<strong>Konfigurasi belum selesai:</strong> Ganti <code>CONFIG.API_URL</code> di dalam <code>index.html</code> dengan URL Deployment Web App Google Apps Script Anda.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${CONFIG.API_URL}?action=public`, { redirect: 'follow' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal memuat data.');
+
+        applySettings(data.settings || {});
+        allItems = Array.isArray(data.items) ? data.items : [];
+        el('loading-grid').classList.add('hidden');
+        renderCategories();
+        renderItems();
+      } catch (err) {
+        el('loading-grid').classList.add('hidden');
+        showNotice(`<strong>Gagal memuat data:</strong> ${escapeHtml(err.message)}`);
+      }
+    }
+
+    el('category-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-cat]');
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      renderCategories();
+      renderItems();
+    });
+
+    el('search-input').addEventListener('input', renderItems);
+    loadPortal();
+  </script>
+</body>
+</html>
